@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081225">
+<title>HSI PERSONAL ASSISTANT</title>
+<style>
+:root{--bg:#071225;--panel:#111f35;--line:#293b55;--gold:#d8bd68;--muted:#aab7c9;--white:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px system-ui,Arial,sans-serif}
+header{padding:22px 18px 12px;max-width:760px;margin:auto}h1{color:var(--gold);font-size:22px;margin:0 0 4px}header p{color:var(--muted);margin:0}
+main{max-width:760px;margin:auto;padding:14px 16px 40px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+h2{color:var(--gold);font-size:20px;margin:0 0 18px}label{display:block;color:var(--muted);margin:14px 0 7px}
+input,select,textarea{width:100%;padding:14px 13px;border-radius:12px;border:1px solid var(--line);background:#0b172a;color:var(--white);font:inherit;min-height:50px}
+textarea{min-height:90px;resize:vertical}button{border:0;border-radius:12px;padding:14px 18px;font:700 16px system-ui;cursor:pointer}
+.primary{background:var(--gold);color:#101827;width:100%;margin-top:18px}.secondary{background:#263852;color:white}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;background:#0b172a}
+.task strong{display:block;font-size:17px;margin-bottom:5px}.meta{color:var(--muted);font-size:14px;line-height:1.6}.task-actions{display:flex;gap:8px;margin-top:10px}.task-actions button{padding:9px 12px;font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:16px 4px}.notice{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px}
+#status{display:none;margin-top:12px;padding:11px;border-radius:10px;background:#173b32;color:#c8f5df}
+</style>
+</head>
+<body>
+<header><h1>HSI PERSONAL ASSISTANT</h1><p>Шахсий ишлар ва эслатмалар тизими · Тест версияси</p></header>
+<main>
+<section class="panel">
+<h2>Янги вазифа қўшиш</h2>
+<form id="taskForm">
+<label for="name">Вазифа номи *</label><input id="name" required maxlength="120" placeholder="Масалан: Ҳамкор билан учрашув">
+<label for="category">Тоифа</label><select id="category"><option>Кунлик иш</option><option>Учрашув</option><option>Тўй-ҳашам / тадбир</option><option>Тўлов</option><option>Қарз муддати</option><option>Харид</option><option>Қўнғироқ</option><option>Бошқа</option></select>
+<label for="date">Сана</label><input id="date" type="date">
+<label for="time">Соат</label><input id="time" type="time">
+<label for="amount">Сумма (ихтиёрий)</label><input id="amount" type="number" min="0" step="any" placeholder="0">
+<label for="place">Манзил / ким билан</label><input id="place" placeholder="Манзил ёки шахс/ташкилот номи">
+<label for="details">Изоҳ / керакли нарсалар</label><textarea id="details" placeholder="Тафсилотлар..."></textarea>
+<button class="primary" type="submit">САҚЛАШ</button>
+<div id="status" role="status"></div>
+</form>
+<p class="notice">Маълумотлар шу телефондаги браузер хотирасида сақланади. Браузер маълумотларини тозаласангиз, рўйхат ўчиши мумкин. Ҳозирча SMS ва бошқа телефонлар билан синхронлаш йўқ.</p>
+</section>
+<section class="panel"><h2>Сақланган вазифалар</h2><div id="tasks" class="empty">Ҳозирча вазифалар йўқ.</div></section>
+</main>
+<script>
+(function(){
+ const KEY='hsi_personal_assistant_tasks_v2';
+ const form=document.getElementById('taskForm'), list=document.getElementById('tasks'), status=document.getElementById('status');
+ let tasks=[];
+ try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[];}catch(e){tasks=[];}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(tasks));return true;}catch(e){return false;}}
+ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function render(){
+  if(!tasks.length){list.className='empty';list.textContent='Ҳозирча вазифалар йўқ.';return;}
+  list.className='';
+  list.innerHTML=tasks.slice().reverse().map(t=>`<article class="task"><strong>${esc(t.name)}</strong><div class="meta">${esc(t.category)}${t.date?' · '+esc(t.date):''}${t.time?' · '+esc(t.time):''}${t.amount?' · Сумма: '+esc(t.amount):''}${t.place?'<br>Манзил / ким билан: '+esc(t.place):''}${t.details?'<br>Изоҳ: '+esc(t.details):''}</div><div class="task-actions"><button class="secondary" type="button" data-delete="${esc(t.id)}">Ўчириш</button></div></article>`).join('');
+ }
+ form.addEventListener('submit',function(e){
+  e.preventDefault();
+  const name=document.getElementById('name').value.trim();
+  if(!name){document.getElementById('name').focus();return;}
+  const item={id:String(Date.now())+'_'+Math.random().toString(36).slice(2,7),name,category:document.getElementById('category').value,date:document.getElementById('date').value,time:document.getElementById('time').value,amount:document.getElementById('amount').value,place:document.getElementById('place').value.trim(),details:document.getElementById('details').value.trim()};
+  tasks.push(item);
+  if(!persist()){tasks.pop();status.style.display='block';status.textContent='Сақлаб бўлмади. Телефон хотирасида жой ёки браузер рухсатини текширинг.';return;}
+  form.reset();status.style.display='block';status.textContent='Вазифа муваффақиятли сақланди.';render();
+ });
+ list.addEventListener('click',function(e){
+  const b=e.target.closest('[data-delete]');if(!b)return;
+  const id=b.getAttribute('data-delete'),old=tasks;tasks=tasks.filter(t=>t.id!==id);
+  if(!persist()){tasks=old;status.style.display='block';status.textContent='Ўчиришни сақлаб бўлмади.';}
+  render();
+ });
+ render();
+})();
+</script>
+</body></html>
